@@ -76,17 +76,6 @@ Open **http://127.0.0.1:8000** and keep the terminal open while you use the site
 
 > Opening `index.html` straight from the folder won't work; browsers block the page's scripts there. Use the address above, or VS Code's Live Server (port 5500) with `main.py` running.
 
-### Database settings
-
-Set through environment variables:
-
-| Variable | Default |
-|---|---|
-| `DB_HOST` | `127.0.0.1` |
-| `DB_PORT` | `5432` |
-| `DB_NAME` | `asteroid_tracker` |
-| `DB_USER` | `postgres` |
-| `DB_PASSWORD` | *(empty)* |
 
 ### Keeping data fresh
 
