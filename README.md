@@ -1,101 +1,124 @@
 # Asteroid Tracker
 
-A 3D view of the solar system that tracks all near-Earth asteroids (about 43,000), with
-potentially hazardous ones in red. Zoom from the whole solar system down to Earth, search
-any near-Earth asteroid, see its orbit, its live distance from Earth, and watch its close
-approaches at adjustable speed.
+An interactive 3D map of the solar system that shows all known near-Earth asteroids in their real orbits, using NASA/JPL data.
 
-## Files
+Potentially hazardous asteroids show in red, the rest in blue. Zoom from the whole solar system down to Earth, search any asteroid by name, see its orbit and live distance from Earth, and replay its close approaches at any speed, forwards or backwards.
 
-| File | What it does |
-|---|---|
-| `index.html` | The page's layout: panels, buttons, search box, time bar |
-| `app.js` | The page's code (three.js): orbit maths, 3D scene, search, keyboard controls |
-| `style.css` | The page's look, including the phone layout |
-| `main.py` | FastAPI backend: serves the page and the asteroid data |
-| `ingest.py` | Downloads near-Earth asteroids from JPL into PostgreSQL |
-| `vercel.py` | Builds the online version: the page plus data files from JPL |
-| `vercel.json`, `.vercelignore` | Tell Vercel to publish the built files instead of running `main.py` |
-| `.github/workflows/refresh.yml` | Asks Vercel to rebuild every day, for fresh data |
-| `schema.sql` | Creates the database tables |
-| `asteroid_tracker.sql` | Creates the `asteroid_tracker` database |
-| `images/` | Earth and Moon textures |
-| `vendor/three/` | The three.js 3D library (version 0.160.0, MIT license), kept with the site |
-| `sbdb_query2.json` | A saved JPL download, loadable with `--from-file` |
+## Features
 
-## First-time setup
-
-These steps are for Linux. On Ubuntu, you may first need
-`sudo apt install postgresql python3-venv`, and to give the `postgres` database user a password.
-
-1. Create the database and tables:
-   ```
-   psql -h 127.0.0.1 -U postgres -f asteroid_tracker.sql
-   psql -h 127.0.0.1 -U postgres -d asteroid_tracker -f schema.sql
-   ```
-2. Create a virtual environment and install the Python packages:
-   ```
-   python3 -m venv .venv
-   .venv/bin/python -m pip install -r requirements.txt
-   ```
-3. Set the database password for this terminal, then load the asteroids from JPL (takes a few minutes):
-   ```
-   export DB_PASSWORD=your-password
-   .venv/bin/python ingest.py
-   ```
-
-Database settings come from environment variables, with these defaults:
-`DB_HOST=127.0.0.1`, `DB_PORT=5432`, `DB_NAME=asteroid_tracker`, `DB_USER=postgres`,
-`DB_PASSWORD` (empty).
-
-## Running the site
-
-From this folder, in a terminal with `DB_PASSWORD` set:
-```
-.venv/bin/python -m uvicorn main:app --port 8000 --reload
-```
-Then open **http://127.0.0.1:8000**. Keep that terminal open while you use the site.
+- **The whole near-Earth population, at true scale.** Sun, planets, Moon and every near-Earth asteroid, with positions computed from orbital elements.
+- **Time control.** Run time from real-time up to a year per second or jump to any date (UTC).
+- **Search and filters.** Find any asteroid by name. Filter by hazard, orbit class and size.
+- **Asteroid details.** Diameter , closest orbit distance to Earth (MOID), orbit, rotation period, and close approaches between 1950 and 2150.
+- **Watch a flyby.** Jump to a close approach and see the asteroid pass Earth. During a "WATCH", the position comes from JPL Horizons' precise path, which includes Earth's gravity, so distances match JPL's official numbers.
+- **Upcoming flybys.** Every asteroid passing within 0.05 AU of Earth in the next 7, 30 or 60 days.
+- **Inspect.** A close-up 3D model that spins at the asteroid's real rotation rate, lit from the Sun's real direction, with a scale bar and a size comparison with real objects such as buidlings and mountains. The shape is an illustration generated from the asteroid's ID, not its real shape.
+- **Works on phones**, with touch and pinch-to-zoom.
 
 ## Controls
 
 | Input | Action |
 |---|---|
-| Click a name / a dot | Select it and turn to face it |
-| **Hazardous only**, **Orbit**, **Size** | Filter which dots show |
-| Mouse wheel, pinch, `+` / `−` | Zoom toward the selected object (`Shift` = faster) |
+| Click a name or dot | Select it and turn to face it |
 | `G` or **Fly there** | Fly to the selected object |
-| `L` / `J` | Time faster / slower (past paused = reverse) |
+| Mouse wheel, pinch, `+` / `−` | Zoom (`Shift` = faster) |
+| `L` / `J` | Time faster / slower (slowing past paused reverses time) |
 | `K` | Stop time |
-| **Inspect** (side panel) | See a generated 3D shape (an illustration, not the real one), spin and size comparison; `Esc` closes |
-| **Upcoming flybys** | List every asteroid passing within 0.05 AU of Earth soon |
-| **Watch** (either close-approach list) | Jump to a close approach and watch it pass Earth |
+| **Watch** | Jump to a close approach and watch it pass Earth |
+| **Inspect** | Open the 3D close-up; `Esc` closes it |
+
+## Running it locally
+
+The local version uses a FastAPI server (`main.py`) and PostgreSQL. These steps are for Linux.
+
+**Requirements:** Python 3 and PostgreSQL. On Ubuntu:
+
+```
+sudo apt install postgresql python3-venv
+```
+
+You may also need to give the `postgres` database user a password.
+
+### 1. Create the database
+
+```
+psql -h 127.0.0.1 -U postgres -f asteroid_tracker.sql
+psql -h 127.0.0.1 -U postgres -d asteroid_tracker -f schema.sql
+```
+
+### 2. Install the Python packages
+
+```
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+### 3. Load the asteroids from JPL
+
+This takes a few minutes.
+
+```
+export DB_PASSWORD=your-password
+.venv/bin/python ingest.py
+```
+
+To load a saved download instead of calling JPL, use `--from-file sbdb_query2.json`. That file is a small sample (2,000 asteroids, without size or spectral data), useful for testing. Add `--limit N` to fetch only the first N asteroids.
+
+### 4. Start the site
+
+In a terminal with `DB_PASSWORD` set:
+
+```
+.venv/bin/python -m uvicorn main:app --port 8000 --reload
+```
+
+Open **http://127.0.0.1:8000** and keep the terminal open while you use the site.
+
+> Opening `index.html` straight from the folder won't work; browsers block the page's scripts there. Use the address above, or VS Code's Live Server (port 5500) with `main.py` running.
+
+### Database settings
+
+Set through environment variables:
+
+| Variable | Default |
+|---|---|
+| `DB_HOST` | `127.0.0.1` |
+| `DB_PORT` | `5432` |
+| `DB_NAME` | `asteroid_tracker` |
+| `DB_USER` | `postgres` |
+| `DB_PASSWORD` | *(empty)* |
+
+### Keeping data fresh
+
+Run `ingest.py` again whenever you want the latest asteroids and orbits. It's safe to re-run: it updates existing records and keeps older orbit versions.
+
+## Online version (Vercel)
+
+The hosted site runs without `main.py` or PostgreSQL. On each deployment, `vercel.py` downloads the latest data from JPL into static files and publishes them with the page. The page switches to these files when `data/meta.json` exists.
+
+Precise JPL paths are pre-built only for upcoming flybys and for Apophis in 2029. Other passes use the page's own orbit estimate.
+
+
+## Project files
+
+| File | Purpose |
+|---|---|
+| `index.html` | Page layout: panels, buttons, search box, time bar |
+| `app.js` | The app (three.js): orbit maths, 3D scene, search, controls |
+| `style.css` | Styling, including the phone layout |
+| `main.py` | FastAPI backend: serves the page and the asteroid data |
+| `ingest.py` | Loads near-Earth asteroids from JPL into PostgreSQL |
+| `schema.sql` | Creates the database tables |
+| `asteroid_tracker.sql` | Creates the `asteroid_tracker` database |
+| `images/` | Earth and Moon textures |
+| `vendor/three/` | three.js 0.160.0 (MIT license), bundled with the site |
+| `sbdb_query2.json` | Sample JPL download for `--from-file` |
 
 ## Data sources
 
-- Asteroid list and orbits: JPL Small-Body Database (`ingest.py`)
-- Close approaches: JPL CNEOS close-approach API (`/close-approaches`, `/upcoming-flybys`)
-- Precise paths during close approaches: JPL Horizons (`/approach-path`)
+All data comes from NASA's Jet Propulsion Laboratory:
 
-## Online version
-
-The site on Vercel runs without `main.py` or PostgreSQL. Each deployment runs `vercel.py`, which
-downloads the latest data from JPL into files and publishes them with the page. The page reads those
-files when `data/meta.json` exists. Precise JPL paths are pre-built only for upcoming flybys and
-Apophis in 2029; other passes use the page's orbit estimate.
-
-For daily updates, create a Deploy Hook in the Vercel project's Git settings, then save its URL as a
-GitHub repository secret named `VERCEL_DEPLOY_HOOK`. Treat that URL like a password.
-
-GitHub turns off scheduled jobs after 60 days without repository activity. To check, open
-`data/meta.json` on the live site: if its `updated` date stops changing, turn the job back on from the
-repository's **Actions** tab.
-
-## Keeping data fresh
-
-These steps are for the local version, which uses `main.py` and PostgreSQL.
-
-
-Run the loader again whenever you want the latest asteroids and orbits. It's safe to re-run:
-```
-.venv/bin/python ingest.py
+- **Asteroids and orbits:** [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html)
+- **Close approaches and flybys:** [JPL CNEOS close-approach data](https://ssd-api.jpl.nasa.gov/doc/cad.html)
+- **Precise paths during close approaches:** [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html)
 ```
